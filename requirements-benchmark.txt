@@ -1,0 +1,8 @@
+# Offline benchmark / experiment dependencies only.
+# Not required by the Azure Functions runtime (MAD detector is stdlib-only).
+-r requirements.txt
+scikit-learn==1.5.2
+matplotlib==3.9.2
+numpy==2.1.3
+# Pin to avoid matplotlib import emitting PyparsingDeprecationWarning under -W error.
+pyparsing==3.1.4

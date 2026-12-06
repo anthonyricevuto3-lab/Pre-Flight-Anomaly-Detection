@@ -1,0 +1,376 @@
+{
+  "simulation_label": "SIMULATION-BASED",
+  "disclaimer": "Fresh-run metrics are synthetic. They are not operational aircraft performance. The seed-42 test set was not used to choose these settings and was not re-scored here.",
+  "protocol": {
+    "seed": 20261205,
+    "run_id_prefix": "fresh",
+    "disjoint_from_seed_42_ids": true,
+    "n_source_runs": 400,
+    "split": {
+      "train": 0.5,
+      "val": 0.25,
+      "test": 0.25
+    },
+    "false_alert_budget_per_clean_hour": 2.0,
+    "duration_candidates_s": [
+      10.0,
+      15.0,
+      20.0,
+      30.0
+    ],
+    "tolerance_candidates": {
+      "rpm": [
+        0.0,
+        1.0
+      ],
+      "temperature": [
+        0.0,
+        0.1
+      ],
+      "pressure": [
+        0.0,
+        0.1
+      ],
+      "voltage": [
+        0.0,
+        0.1
+      ]
+    },
+    "max_gap_factor": 1.5,
+    "quantize_to_resolution": true,
+    "clean_test_hours_nominal": 10.0,
+    "one_false_alert_changes_rate_by": 0.1,
+    "declared_before_test_inspection": true
+  },
+  "development_evidence": {
+    "artifact": "artifacts/benchmark/results.json",
+    "seed": 42,
+    "role": "development evidence only; not used to choose freeze settings",
+    "mad_sensor_freeze_missed": 12,
+    "mad_sensor_freeze_recall": 0.3333333333333333,
+    "iforest_temporal_missed_events": 36,
+    "iforest_temporal_total_events": 36,
+    "statement": "Seed-42 MAD missed 12 sensor_freeze events (freeze recall 0.333), so those misses are not every freeze. Temporal Isolation Forest missed 36 of 36 test events."
+  },
+  "generator_distinguishability": [
+    "Injected freezes hold one exact quantized code for the whole event (no noise during the hold).",
+    "Healthy samples, including steady idle and cruise, are rounded to that same sensor resolution before faults are injected.",
+    "RPM noise is about 8 rpm and pressure noise about 18 PSI, both much larger than one resolution bin, so healthy steady periods on those channels rarely sit on one code. An exact freeze is easier to separate there than a stuck sensor that was already quiet.",
+    "Voltage noise is about 0.04 V against a 0.1 V resolution, so healthy voltage can occupy one code for many seconds.",
+    "Temperature noise is about 0.35 C against a 0.1 C bin.",
+    "The seed-42 benchmark did not quantize. Exact float holds versus continuous noise made freezes unusually easy; that test set is development evidence only and is not reused here.",
+    "The shortest injected freeze is 25 samples at 1 Hz (24 seconds from the first frozen sample to the last). A minimum duration longer than that span cannot overlap a minimum-length event whose anchor starts at the first frozen sample."
+  ],
+  "sensor_resolution": {
+    "rpm": 1.0,
+    "temperature": 0.1,
+    "pressure": 0.1,
+    "voltage": 0.1
+  },
+  "dataset": {
+    "simulation_label": "SIMULATION-BASED",
+    "seed": 20261205,
+    "n_independent_source_runs": 400,
+    "n_total_runs_including_fault_variants": 2000,
+    "partitions": {
+      "train": {
+        "total_runs": 1000,
+        "clean_runs": 200,
+        "fault_runs": 800,
+        "source_runs": 200
+      },
+      "val": {
+        "total_runs": 500,
+        "clean_runs": 100,
+        "fault_runs": 400,
+        "source_runs": 100
+      },
+      "test": {
+        "total_runs": 500,
+        "clean_runs": 100,
+        "fault_runs": 400,
+        "source_runs": 100
+      }
+    },
+    "channels": [
+      "rpm",
+      "temperature",
+      "pressure",
+      "voltage"
+    ],
+    "assumptions": [
+      "RPM is the primary commanded load proxy; idle ~900, cruise ~1600.",
+      "Temperature rises with RPM (thermal load) plus slow ambient wander.",
+      "Pressure increases with RPM (simplified oil/hydraulic pressure proxy).",
+      "Voltage stays near 28 V with small load-related dips as RPM rises.",
+      "Normal operation includes steady phases and smooth transitions (spool-up / spool-down) so false alarms during legitimate change are measurable.",
+      "This is a simulation for method comparison, not certified aircraft data."
+    ]
+  },
+  "selection_rule": "On validation only, search the declared tolerance/duration grid. MAD baseline: existing rule, highest overall recall with false alerts per clean hour <= 2.0. Freeze alone: same budget, highest sensor_freeze recall, then higher overall recall, then lower false-alert rate, then longer duration, then smaller total tolerance. Combined: OR of a MAD threshold from the same score grid and a freeze setting; same objective and budget on the OR alert. A useful setting must meet the budget and detect at least one validation freeze. If none does, keep the longest duration and tightest tolerance that meets the budget and report that no useful setting was found. If none meets the budget, use the lowest false-alert candidate. The fresh test partition is not an input.",
+  "validation_selection": {
+    "mad_baseline": {
+      "threshold": 2.9475979331,
+      "source": "validation_budget",
+      "notes": [],
+      "rule": "highest validation overall recall with FA/h <= budget"
+    },
+    "freeze": {
+      "source": "validation_budget",
+      "useful": true,
+      "settings": {
+        "tolerances": {
+          "rpm": 0.0,
+          "temperature": 0.0,
+          "pressure": 0.0,
+          "voltage": 0.0
+        },
+        "min_duration_s": 20.0,
+        "max_gap_s": 1.5,
+        "tolerance_sum": 0.0
+      },
+      "mad_threshold": null,
+      "validation_counter": {
+        "freeze_detected": 200,
+        "freeze_total": 200,
+        "events_detected": 200,
+        "events_total": 400,
+        "false_alert_episodes": 2,
+        "clean_hours": 9.99999999999998,
+        "false_alerts_per_clean_hour": 0.2000000000000004
+      }
+    },
+    "combined": {
+      "source": "validation_budget",
+      "useful": true,
+      "settings": {
+        "tolerances": {
+          "rpm": 0.0,
+          "temperature": 0.0,
+          "pressure": 0.0,
+          "voltage": 0.0
+        },
+        "min_duration_s": 20.0,
+        "max_gap_s": 1.5,
+        "tolerance_sum": 0.0
+      },
+      "mad_threshold": 2.9475979331,
+      "validation_counter": {
+        "freeze_detected": 200,
+        "freeze_total": 200,
+        "events_detected": 283,
+        "events_total": 400,
+        "false_alert_episodes": 2,
+        "clean_hours": 9.99999999999998,
+        "false_alerts_per_clean_hour": 0.2000000000000004
+      }
+    },
+    "candidates": {
+      "freeze_settings": 64,
+      "combined_pairs": 2688,
+      "mad_thresholds": 42
+    }
+  },
+  "validation_metrics": {
+    "mad": {
+      "detector": "mad",
+      "alert_threshold": 2.9475979331,
+      "counts": {
+        "spike": {
+          "detected": 47,
+          "total": 100
+        },
+        "bias_drift": {
+          "detected": 36,
+          "total": 100
+        },
+        "sensor_freeze": {
+          "detected": 0,
+          "total": 200
+        }
+      },
+      "false_alert_episodes": 0,
+      "clean_operating_hours": 9.99999999999998,
+      "false_alerts_per_clean_hour": 0.0,
+      "steady_false_alert_episodes": 0,
+      "healthy_steady_hours": 7.998333333333333,
+      "freeze_detected": 0,
+      "freeze_missed": 200,
+      "freeze_total": 200,
+      "median_freeze_detection_delay_s": null
+    },
+    "freeze": {
+      "detector": "freeze",
+      "alert_threshold": 0.0,
+      "counts": {
+        "spike": {
+          "detected": 0,
+          "total": 100
+        },
+        "bias_drift": {
+          "detected": 0,
+          "total": 100
+        },
+        "sensor_freeze": {
+          "detected": 200,
+          "total": 200
+        }
+      },
+      "false_alert_episodes": 2,
+      "clean_operating_hours": 9.99999999999998,
+      "false_alerts_per_clean_hour": 0.2000000000000004,
+      "steady_false_alert_episodes": 2,
+      "healthy_steady_hours": 7.998333333333333,
+      "freeze_detected": 200,
+      "freeze_missed": 0,
+      "freeze_total": 200,
+      "median_freeze_detection_delay_s": 19.5
+    },
+    "combined": {
+      "detector": "combined",
+      "alert_threshold": 0.0,
+      "counts": {
+        "spike": {
+          "detected": 47,
+          "total": 100
+        },
+        "bias_drift": {
+          "detected": 36,
+          "total": 100
+        },
+        "sensor_freeze": {
+          "detected": 200,
+          "total": 200
+        }
+      },
+      "false_alert_episodes": 2,
+      "clean_operating_hours": 9.99999999999998,
+      "false_alerts_per_clean_hour": 0.2000000000000004,
+      "steady_false_alert_episodes": 2,
+      "healthy_steady_hours": 7.998333333333333,
+      "freeze_detected": 200,
+      "freeze_missed": 0,
+      "freeze_total": 200,
+      "median_freeze_detection_delay_s": 19.5
+    }
+  },
+  "test_metrics": {
+    "mad": {
+      "detector": "mad",
+      "alert_threshold": 2.9475979331,
+      "counts": {
+        "spike": {
+          "detected": 41,
+          "total": 100
+        },
+        "bias_drift": {
+          "detected": 24,
+          "total": 100
+        },
+        "sensor_freeze": {
+          "detected": 0,
+          "total": 200
+        }
+      },
+      "false_alert_episodes": 0,
+      "clean_operating_hours": 9.99999999999998,
+      "false_alerts_per_clean_hour": 0.0,
+      "steady_false_alert_episodes": 0,
+      "healthy_steady_hours": 8.006666666666666,
+      "freeze_detected": 0,
+      "freeze_missed": 200,
+      "freeze_total": 200,
+      "median_freeze_detection_delay_s": null
+    },
+    "freeze": {
+      "detector": "freeze",
+      "alert_threshold": 0.0,
+      "counts": {
+        "spike": {
+          "detected": 1,
+          "total": 100
+        },
+        "bias_drift": {
+          "detected": 2,
+          "total": 100
+        },
+        "sensor_freeze": {
+          "detected": 200,
+          "total": 200
+        }
+      },
+      "false_alert_episodes": 4,
+      "clean_operating_hours": 9.99999999999998,
+      "false_alerts_per_clean_hour": 0.4000000000000008,
+      "steady_false_alert_episodes": 3,
+      "healthy_steady_hours": 8.006666666666666,
+      "freeze_detected": 200,
+      "freeze_missed": 0,
+      "freeze_total": 200,
+      "median_freeze_detection_delay_s": 19.5
+    },
+    "combined": {
+      "detector": "combined",
+      "alert_threshold": 0.0,
+      "counts": {
+        "spike": {
+          "detected": 42,
+          "total": 100
+        },
+        "bias_drift": {
+          "detected": 26,
+          "total": 100
+        },
+        "sensor_freeze": {
+          "detected": 200,
+          "total": 200
+        }
+      },
+      "false_alert_episodes": 4,
+      "clean_operating_hours": 9.99999999999998,
+      "false_alerts_per_clean_hour": 0.4000000000000008,
+      "steady_false_alert_episodes": 3,
+      "healthy_steady_hours": 8.006666666666666,
+      "freeze_detected": 200,
+      "freeze_missed": 0,
+      "freeze_total": 200,
+      "median_freeze_detection_delay_s": 19.5
+    }
+  },
+  "combined_versus_mad": {
+    "additional_detected_by_type": {
+      "spike": 1,
+      "bias_drift": 2,
+      "sensor_freeze": 200
+    },
+    "additional_freezes_caught": 200,
+    "median_delay_s_of_additional_freezes": 19.5,
+    "mad_false_alert_episodes": 0,
+    "combined_false_alert_episodes": 4,
+    "additional_false_alert_episodes": 4
+  },
+  "replay_plot": {
+    "selection_rule": "test in-range sensor_freeze with smallest run_id; healthy panel is the smallest clean test run_id, earliest longest cruise; shared channel, sample count, time scale, and sensor scale",
+    "settings_source": "combined detector freeze-rule settings chosen on validation",
+    "freeze_run_id": "fresh_005_freeze_inrange_temperature",
+    "steady_run_id": "fresh_005_clean",
+    "channel": "temperature",
+    "tolerance": 0.0,
+    "min_duration_s": 20.0,
+    "freeze_alert": {
+      "index": 121.0,
+      "relative_time_s": 20.0,
+      "time_s": 121.0
+    },
+    "steady_alert": null,
+    "output_path": "C:\\Users\\Antho\\OneDrive\\Desktop\\Pre-Flight Anamoly Detection\\artifacts\\benchmark_freeze\\replay_freeze_vs_steady.png"
+  },
+  "interpretation": [
+    "All figures are SIMULATION-BASED and are not operational aircraft performance.",
+    "Seed-42 MAD missed 12 sensor_freeze events (freeze recall 0.333), so those misses are not every freeze. Temporal Isolation Forest missed 36 of 36 test events.",
+    "On the fresh test runs the combined detector caught 200 freezes that MAD missed (median delay 19.5 s) and changed the false-alert episode count by 4 (0 MAD vs 4 combined) over 10.0000 clean hours.",
+    "Healthy steady false alerts count only episodes whose samples are entirely idle or cruise. Freeze-only steady episodes: 3 over 8.0067 steady hours.",
+    "Injected freezes hold one exact quantized code for the whole event (no noise during the hold).",
+    "RPM noise is about 8 rpm and pressure noise about 18 PSI, both much larger than one resolution bin, so healthy steady periods on those channels rarely sit on one code. An exact freeze is easier to separate there than a stuck sensor that was already quiet."
+  ]
+}

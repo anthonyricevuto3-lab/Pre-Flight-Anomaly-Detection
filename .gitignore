@@ -35,6 +35,9 @@ appsettings.json
 # Model files (unless you want to version control them)
 # models/*.pkl
 
+# Local benchmark scratch (committed artifacts/benchmark results are intentional)
+artifacts/benchmark-smoke/
+
 # Jupyter Notebook
 .ipynb_checkpoints
 
