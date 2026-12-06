@@ -1,0 +1,47 @@
+{
+  "label": "LOCAL timing only \u2014 not Azure production latency",
+  "training_data": "C:\\Users\\Antho\\OneDrive\\Desktop\\Pre-Flight Anamoly Detection\\airplane_data.csv",
+  "warm_repeats": 30,
+  "note": "First-request (cold) cost is reported separately from warm median. MAX_READINGS_PER_REQUEST=10000 is a request cap, not a throughput metric.",
+  "batches": {
+    "single_reading": {
+      "batch_size": 1,
+      "legacy_per_request_fit": {
+        "cold_s": 0.0006210999999893829,
+        "warm_median_s": 0.00026324999998905696,
+        "warm_mean_s": 0.00030951666667533573
+      },
+      "cached_model": {
+        "cold_first_request_s": 0.0006947000001673587,
+        "warm_median_s": 0.00020109999968553893,
+        "warm_mean_s": 0.0002014266668993514
+      }
+    },
+    "batch_64": {
+      "batch_size": 64,
+      "legacy_per_request_fit": {
+        "cold_s": 0.0004369999987829942,
+        "warm_median_s": 0.0003398000008019153,
+        "warm_mean_s": 0.000359069999709997
+      },
+      "cached_model": {
+        "cold_first_request_s": 0.0007220000006782357,
+        "warm_median_s": 0.00028974999986530747,
+        "warm_mean_s": 0.0003100699997351815
+      }
+    },
+    "batch_512": {
+      "batch_size": 512,
+      "legacy_per_request_fit": {
+        "cold_s": 0.001131199998781085,
+        "warm_median_s": 0.0010083500001201173,
+        "warm_mean_s": 0.0010636766667933746
+      },
+      "cached_model": {
+        "cold_first_request_s": 0.0013674000001628883,
+        "warm_median_s": 0.0009831500010477612,
+        "warm_mean_s": 0.0010032700002435982
+      }
+    }
+  }
+}

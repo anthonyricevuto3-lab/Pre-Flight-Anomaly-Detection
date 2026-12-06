@@ -1,0 +1,323 @@
+{
+  "simulation_label": "SIMULATION-BASED",
+  "disclaimer": "Metrics reflect synthetic sensor runs only. They are not operational aircraft performance and must not be presented as such.",
+  "seed": 42,
+  "smoke": false,
+  "config": {
+    "seed": 42,
+    "sampling_interval_s": 1.0,
+    "run_length": 360,
+    "n_source_runs": 36,
+    "train_fraction": 0.5,
+    "val_fraction": 0.25,
+    "test_fraction": 0.25,
+    "false_alert_budget_per_clean_hour": 2.0,
+    "trailing_window": 10,
+    "slope_window": 5,
+    "iforest_estimators": 100,
+    "iforest_contamination": 0.05,
+    "iforest_random_state": 42,
+    "channels": [
+      "rpm",
+      "temperature",
+      "pressure",
+      "voltage"
+    ],
+    "channel_units": {
+      "rpm": "revolutions per minute",
+      "temperature": "degrees Celsius",
+      "pressure": "PSI",
+      "voltage": "volts"
+    },
+    "meaningful_change": {
+      "rpm": 15.0,
+      "temperature": 0.4,
+      "pressure": 20.0,
+      "voltage": 0.05
+    }
+  },
+  "dataset": {
+    "simulation_label": "SIMULATION-BASED",
+    "seed": 42,
+    "n_independent_source_runs": 36,
+    "n_total_runs_including_fault_variants": 180,
+    "partitions": {
+      "train": {
+        "total_runs": 90,
+        "clean_runs": 18,
+        "fault_runs": 72,
+        "source_runs": 18
+      },
+      "val": {
+        "total_runs": 45,
+        "clean_runs": 9,
+        "fault_runs": 36,
+        "source_runs": 9
+      },
+      "test": {
+        "total_runs": 45,
+        "clean_runs": 9,
+        "fault_runs": 36,
+        "source_runs": 9
+      }
+    },
+    "channels": [
+      "rpm",
+      "temperature",
+      "pressure",
+      "voltage"
+    ],
+    "assumptions": [
+      "RPM is the primary commanded load proxy; idle ~900, cruise ~1600.",
+      "Temperature rises with RPM (thermal load) plus slow ambient wander.",
+      "Pressure increases with RPM (simplified oil/hydraulic pressure proxy).",
+      "Voltage stays near 28 V with small load-related dips as RPM rises.",
+      "Normal operation includes steady phases and smooth transitions (spool-up / spool-down) so false alarms during legitimate change are measurable.",
+      "This is a simulation for method comparison, not certified aircraft data."
+    ]
+  },
+  "false_alert_budget_per_clean_hour": 2.0,
+  "threshold_selection": {
+    "mad": {
+      "threshold": 1.7794757445,
+      "source": "validation_budget",
+      "notes": []
+    },
+    "iforest_raw": {
+      "threshold": 0.0575937014,
+      "source": "validation_budget",
+      "notes": []
+    },
+    "iforest_temporal": {
+      "threshold": 1.1796273513,
+      "source": "validation_budget",
+      "notes": []
+    }
+  },
+  "validation_metrics": [
+    {
+      "detector": "mad",
+      "threshold": 1.7794757445,
+      "threshold_source": "validation_budget",
+      "detected_events": 6,
+      "total_events": 36,
+      "recall": 0.16666666666666666,
+      "recall_by_fault_type": {
+        "bias_drift": 0.1111111111111111,
+        "sensor_freeze": 0.05555555555555555,
+        "spike": 0.4444444444444444
+      },
+      "missed_events": 30,
+      "missed_by_fault_type": {
+        "bias_drift": 8,
+        "sensor_freeze": 17,
+        "spike": 5
+      },
+      "false_alert_episodes": 0,
+      "clean_operating_hours": 0.8999999999999999,
+      "false_alerts_per_clean_hour": 0.0,
+      "median_time_to_detection_s": 0.0,
+      "notes": []
+    },
+    {
+      "detector": "iforest_raw",
+      "threshold": 0.0575937014,
+      "threshold_source": "validation_budget",
+      "detected_events": 3,
+      "total_events": 36,
+      "recall": 0.08333333333333333,
+      "recall_by_fault_type": {
+        "bias_drift": 0.1111111111111111,
+        "sensor_freeze": 0.05555555555555555,
+        "spike": 0.1111111111111111
+      },
+      "missed_events": 33,
+      "missed_by_fault_type": {
+        "bias_drift": 8,
+        "sensor_freeze": 17,
+        "spike": 8
+      },
+      "false_alert_episodes": 0,
+      "clean_operating_hours": 0.8999999999999999,
+      "false_alerts_per_clean_hour": 0.0,
+      "median_time_to_detection_s": 2.0,
+      "notes": []
+    },
+    {
+      "detector": "iforest_temporal",
+      "threshold": 1.1796273513,
+      "threshold_source": "validation_budget",
+      "detected_events": 0,
+      "total_events": 36,
+      "recall": 0.0,
+      "recall_by_fault_type": {
+        "bias_drift": 0.0,
+        "sensor_freeze": 0.0,
+        "spike": 0.0
+      },
+      "missed_events": 36,
+      "missed_by_fault_type": {
+        "bias_drift": 9,
+        "sensor_freeze": 18,
+        "spike": 9
+      },
+      "false_alert_episodes": 0,
+      "clean_operating_hours": 0.8999999999999999,
+      "false_alerts_per_clean_hour": 0.0,
+      "median_time_to_detection_s": null,
+      "notes": []
+    }
+  ],
+  "test_metrics": [
+    {
+      "detector": "mad",
+      "threshold": 1.7794757445,
+      "threshold_source": "validation_budget",
+      "detected_events": 13,
+      "total_events": 36,
+      "recall": 0.3611111111111111,
+      "recall_by_fault_type": {
+        "bias_drift": 0.2222222222222222,
+        "sensor_freeze": 0.3333333333333333,
+        "spike": 0.5555555555555556
+      },
+      "missed_events": 23,
+      "missed_by_fault_type": {
+        "bias_drift": 7,
+        "sensor_freeze": 12,
+        "spike": 4
+      },
+      "false_alert_episodes": 1,
+      "clean_operating_hours": 0.8999999999999999,
+      "false_alerts_per_clean_hour": 1.1111111111111112,
+      "median_time_to_detection_s": 0.0,
+      "notes": []
+    },
+    {
+      "detector": "iforest_raw",
+      "threshold": 0.0575937014,
+      "threshold_source": "validation_budget",
+      "detected_events": 13,
+      "total_events": 36,
+      "recall": 0.3611111111111111,
+      "recall_by_fault_type": {
+        "bias_drift": 0.2222222222222222,
+        "sensor_freeze": 0.3888888888888889,
+        "spike": 0.4444444444444444
+      },
+      "missed_events": 23,
+      "missed_by_fault_type": {
+        "bias_drift": 7,
+        "sensor_freeze": 11,
+        "spike": 5
+      },
+      "false_alert_episodes": 12,
+      "clean_operating_hours": 0.8999999999999999,
+      "false_alerts_per_clean_hour": 13.333333333333334,
+      "median_time_to_detection_s": 2.0,
+      "notes": []
+    },
+    {
+      "detector": "iforest_temporal",
+      "threshold": 1.1796273513,
+      "threshold_source": "validation_budget",
+      "detected_events": 0,
+      "total_events": 36,
+      "recall": 0.0,
+      "recall_by_fault_type": {
+        "bias_drift": 0.0,
+        "sensor_freeze": 0.0,
+        "spike": 0.0
+      },
+      "missed_events": 36,
+      "missed_by_fault_type": {
+        "bias_drift": 9,
+        "sensor_freeze": 18,
+        "spike": 9
+      },
+      "false_alert_episodes": 0,
+      "clean_operating_hours": 0.8999999999999999,
+      "false_alerts_per_clean_hour": 0.0,
+      "median_time_to_detection_s": null,
+      "notes": []
+    }
+  ],
+  "comparison_table": [
+    {
+      "detector": "mad",
+      "detected_events": "13/36",
+      "recall": 0.3611,
+      "recall_by_fault_type": {
+        "bias_drift": 0.2222,
+        "sensor_freeze": 0.3333,
+        "spike": 0.5556
+      },
+      "false_alerts_per_clean_hour": 1.1111,
+      "clean_operating_hours": 0.9,
+      "missed_events": 23,
+      "median_time_to_detection_s": 0.0,
+      "threshold": 1.7794757445
+    },
+    {
+      "detector": "iforest_raw",
+      "detected_events": "13/36",
+      "recall": 0.3611,
+      "recall_by_fault_type": {
+        "bias_drift": 0.2222,
+        "sensor_freeze": 0.3889,
+        "spike": 0.4444
+      },
+      "false_alerts_per_clean_hour": 13.3333,
+      "clean_operating_hours": 0.9,
+      "missed_events": 23,
+      "median_time_to_detection_s": 2.0,
+      "threshold": 0.0575937014
+    },
+    {
+      "detector": "iforest_temporal",
+      "detected_events": "0/36",
+      "recall": 0.0,
+      "recall_by_fault_type": {
+        "bias_drift": 0.0,
+        "sensor_freeze": 0.0,
+        "spike": 0.0
+      },
+      "false_alerts_per_clean_hour": 0.0,
+      "clean_operating_hours": 0.9,
+      "missed_events": 36,
+      "median_time_to_detection_s": null,
+      "threshold": 1.1796273513
+    }
+  ],
+  "replay_plot": {
+    "selection_rule": "test sensor_freeze with in-range note; else any test freeze; lexicographically smallest run_id",
+    "run_id": "src_003_freeze_inrange_voltage",
+    "channel": "voltage",
+    "fault_start_idx": 125,
+    "fault_end_idx": 158,
+    "alerts": {
+      "mad": {
+        "status": "detected",
+        "first_alert_idx": 125,
+        "first_alert_time_s": 125.0
+      },
+      "iforest_raw": {
+        "status": "detected",
+        "first_alert_idx": 130,
+        "first_alert_time_s": 130.0
+      },
+      "iforest_temporal": {
+        "status": "miss"
+      }
+    },
+    "output_path": "C:\\Users\\Antho\\OneDrive\\Desktop\\Pre-Flight Anamoly Detection\\artifacts\\benchmark\\replay_freeze.png"
+  },
+  "interpretation": [
+    "Highest test recall under frozen validation thresholds: `mad` (13/36, FA/h=1.111).",
+    "MAD matched or beat Isolation Forest on overall test recall in this simulation; a simple robust baseline remains competitive for large magnitude deviations.",
+    "Failure case: MAD missed 12 sensor_freeze event(s). Pointwise MAD cannot see an in-range frozen channel.",
+    "Temporal features did not improve overall Isolation Forest recall versus raw channels under the same false-alert budget.",
+    "Replay plot: `iforest_temporal` missed the selected in-range freeze example.",
+    "These outcomes are simulation-based and can change with seed/config; they are not operational aircraft performance."
+  ]
+}
