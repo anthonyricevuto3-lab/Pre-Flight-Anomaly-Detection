@@ -47,7 +47,7 @@ MAX_READINGS_PER_REQUEST: int = 10_000
 
 # Service identity reported by the health endpoint.
 SERVICE_NAME: str = "Pre-Flight Anomaly Detection"
-SERVICE_VERSION: str = "2.0.0"
+SERVICE_VERSION: str = "2.1.0"
 
 _TRAINING_DATA_FILENAME: str = "airplane_data.csv"
 

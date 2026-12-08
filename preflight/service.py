@@ -6,8 +6,8 @@ independently unit-testable (NASA-STD-8739.8: verification).
 
 NASA traceability:
 * Power of Ten Rule 4 - each routine is short and single-purpose.
-* Power of Ten Rule 6 - no module-level mutable state; the detector is
-  built locally per request.
+* Power of Ten Rule 6 - no module-level mutable detector for ordinary
+  analysis; the warm POST path reuses a versioned cache.
 * Power of Ten Rule 7 - inputs validated; caller faults raise ValidationError.
 
 Requirements satisfied: SR-003, SR-004, SR-005, SR-024.
@@ -16,6 +16,7 @@ Requirements satisfied: SR-003, SR-004, SR-005, SR-024.
 from __future__ import annotations
 
 import logging
+import math
 from pathlib import Path
 from typing import Dict, List, Tuple, Union
 
@@ -27,6 +28,7 @@ from .config import (
     REQUIRED_FEATURES,
 )
 from .errors import ValidationError
+from .model_cache import artifact_version, get_detector
 from .robust_stats import median, median_absolute_deviation
 
 _LOGGER = logging.getLogger(__name__)
@@ -43,7 +45,7 @@ _EXAMPLE_READING: Dict[str, float] = {
 
 
 def build_detector(csv_path: Path) -> RobustAnomalyDetector:
-    """Load training data and return a fitted detector.
+    """Return a fitted MAD detector, reusing the warm cache when possible.
 
     Args:
         csv_path: Path to the training data CSV.
@@ -51,18 +53,17 @@ def build_detector(csv_path: Path) -> RobustAnomalyDetector:
     Returns:
         RobustAnomalyDetector: A fitted detector.
     """
-    from .data_repository import load_training_samples
-
     assert isinstance(csv_path, Path), "csv_path must be a Path"
-    samples = load_training_samples(csv_path)
-    assert len(samples) > 0, "training data must not be empty"
-    return RobustAnomalyDetector(REQUIRED_FEATURES).fit(samples)
+    return get_detector(csv_path)
 
 
 def analyze_training_data(csv_path: Path) -> Dict[str, object]:
     """Classify every training row and summarize the results.
 
-    Implements the read-only (GET) analysis behavior.
+    Implements the read-only (GET) analysis behavior. This endpoint analyzes
+    the same CSV used to fit the detector; the flagged-row percentage is a
+    descriptive statistic on that unlabeled demo file, not a labeled
+    performance metric.
 
     Args:
         csv_path: Path to the training data CSV.
@@ -75,7 +76,7 @@ def analyze_training_data(csv_path: Path) -> Dict[str, object]:
     assert isinstance(csv_path, Path), "csv_path must be a Path"
 
     samples = load_training_samples(csv_path)
-    detector = RobustAnomalyDetector(REQUIRED_FEATURES).fit(samples)
+    detector = get_detector(csv_path)
     predictions = detector.predict(samples)
     assert len(predictions) == len(samples), "prediction/sample length mismatch"
 
@@ -85,9 +86,11 @@ def analyze_training_data(csv_path: Path) -> Dict[str, object]:
 
 
 def detect_readings(readings: List[Reading], csv_path: Path) -> Dict[str, object]:
-    """Classify caller-supplied readings against a freshly fitted detector.
+    """Classify caller-supplied readings against the cached MAD detector.
 
-    Implements the (POST) detection behavior.
+    Implements the (POST) detection behavior. The detector is loaded once per
+    process (and refreshed when the training file fingerprint changes); it is
+    not refit on every warm request.
 
     Args:
         readings: A list of reading objects.
@@ -102,7 +105,7 @@ def detect_readings(readings: List[Reading], csv_path: Path) -> Dict[str, object
     assert isinstance(readings, list), "readings must be a list"
     assert len(readings) <= MAX_READINGS_PER_REQUEST, "reading count exceeds request cap"
 
-    detector = build_detector(csv_path)
+    detector = get_detector(csv_path)
     processed: List[Reading] = []
     anomalous: List[Reading] = []
     validation_errors: List[str] = []
@@ -133,6 +136,8 @@ def detect_readings(readings: List[Reading], csv_path: Path) -> Dict[str, object
 def _validate_reading(reading: Reading) -> Tuple[List[float], str]:
     """Validate one reading and extract its feature row.
 
+    Non-finite values (NaN/Inf) are rejected, matching the CSV loader.
+
     Args:
         reading: A candidate reading object.
 
@@ -151,6 +156,9 @@ def _validate_reading(reading: Reading) -> Tuple[List[float], str]:
         row = [float(reading[name]) for name in REQUIRED_FEATURES]
     except (ValueError, TypeError):
         return [], "All feature values must be numeric"
+
+    if any(math.isnan(value) or math.isinf(value) for value in row):
+        return [], "All feature values must be finite"
     return row, ""
 
 
@@ -207,6 +215,11 @@ def _analysis_report(
     return {
         "message": "Complete Anomaly Analysis of Training Data",
         "data_source": f"Analysis of {total} readings from the training data file",
+        "dataset_label": (
+            "Unlabeled demo CSV (airplane_data.csv). Origin and ground-truth "
+            "labels are unknown. The anomaly percentage is a descriptive "
+            "statistic for this file, not a labeled evaluation metric."
+        ),
         "normal_operating_ranges": ranges,
         "summary": {
             "total_readings": total,
@@ -216,6 +229,7 @@ def _analysis_report(
         },
         "detected_anomalies": anomalies,
         "normal_readings": normal[:10],
+        "detector_artifact": artifact_version(),
         "note": (
             "Normal ranges are derived from the training data using the "
             "Median Absolute Deviation (MAD). Values outside these ranges "
@@ -247,6 +261,7 @@ def _detection_report(
         "anomalies": [_format_anomaly(item) for item in anomalous],
         "anomalous_data": anomalous,
         "total_readings_analyzed": len(processed),
+        "detector_artifact": artifact_version(),
     }
 
 

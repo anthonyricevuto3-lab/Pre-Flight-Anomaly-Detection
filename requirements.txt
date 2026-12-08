@@ -1,4 +1,4 @@
-﻿# Project dependencies.
+﻿# Project dependencies (Azure runtime + verification).
 #
 # Runtime (deployed) dependency:
 #   azure-functions - Azure Functions runtime binding. The anomaly-detection
@@ -8,6 +8,9 @@
 #   pytest  - unit testing / verification (SWE-061, SWE-062)
 #   flake8  - static analysis & coding-standard conformance (SWE-134, SWE-135)
 #   mypy    - static type analysis (SWE-135)
+#
+# Offline benchmark extras (sklearn / matplotlib) live in
+# requirements-benchmark.txt and are not required to deploy the Function.
 azure-functions==1.17.0
 pytest==8.3.3
 flake8==7.3.0

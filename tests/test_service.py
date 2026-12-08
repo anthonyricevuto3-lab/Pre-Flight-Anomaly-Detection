@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from preflight import service
+from preflight import model_cache, service
 from preflight.errors import ValidationError
 
 _CSV = (
@@ -26,6 +26,7 @@ def _write_csv(tmp_path: Path) -> Path:
 
 
 def test_analyze_training_data_reports_all_rows(tmp_path):
+    model_cache.clear_cache()
     report = service.analyze_training_data(_write_csv(tmp_path))
     assert report["summary"]["total_readings"] == 4
     assert set(report["normal_operating_ranges"]) == {
