@@ -224,7 +224,36 @@
       "freeze_detected": 200,
       "freeze_missed": 0,
       "freeze_total": 200,
-      "median_freeze_detection_delay_s": 19.5
+      "median_freeze_detection_delay_s": 19.5,
+      "same_channel_persistence": {
+        "definition": "A freeze counts when a new persistence episode starts on the injected channel at or after labeled onset and at or before event end. An episode already active at onset counts only if it starts exactly at onset.",
+        "numerator": 200,
+        "denominator": 200,
+        "delay_distribution_s": {
+          "10": 1,
+          "12": 2,
+          "13": 1,
+          "14": 3,
+          "15": 1,
+          "16": 3,
+          "17": 5,
+          "18": 9,
+          "19": 75,
+          "20": 100
+        },
+        "timing_example": {
+          "selection_rule": "smallest run_id in the scored partition whose same-channel delay is shorter than the configured hold",
+          "run_id": "fresh_003_freeze_voltage",
+          "channel": "voltage",
+          "sampling_interval_s": 1.0,
+          "first_constant_time_s": 110.0,
+          "labeled_onset_time_s": 117.0,
+          "alert_time_s": 130.0,
+          "delay_s": 13.0,
+          "elapsed_from_first_constant_s": 20.0,
+          "alert_is_on": true
+        }
+      }
     },
     "combined": {
       "detector": "combined",
@@ -251,7 +280,36 @@
       "freeze_detected": 200,
       "freeze_missed": 0,
       "freeze_total": 200,
-      "median_freeze_detection_delay_s": 19.5
+      "median_freeze_detection_delay_s": 19.5,
+      "same_channel_persistence": {
+        "definition": "A freeze counts when a new persistence episode starts on the injected channel at or after labeled onset and at or before event end. An episode already active at onset counts only if it starts exactly at onset.",
+        "numerator": 200,
+        "denominator": 200,
+        "delay_distribution_s": {
+          "10": 1,
+          "12": 2,
+          "13": 1,
+          "14": 3,
+          "15": 1,
+          "16": 3,
+          "17": 5,
+          "18": 9,
+          "19": 75,
+          "20": 100
+        },
+        "timing_example": {
+          "selection_rule": "smallest run_id in the scored partition whose same-channel delay is shorter than the configured hold",
+          "run_id": "fresh_003_freeze_voltage",
+          "channel": "voltage",
+          "sampling_interval_s": 1.0,
+          "first_constant_time_s": 110.0,
+          "labeled_onset_time_s": 117.0,
+          "alert_time_s": 130.0,
+          "delay_s": 13.0,
+          "elapsed_from_first_constant_s": 20.0,
+          "alert_is_on": true
+        }
+      }
     }
   },
   "test_metrics": {
@@ -307,7 +365,31 @@
       "freeze_detected": 200,
       "freeze_missed": 0,
       "freeze_total": 200,
-      "median_freeze_detection_delay_s": 19.5
+      "median_freeze_detection_delay_s": 19.5,
+      "same_channel_persistence": {
+        "definition": "A freeze counts when a new persistence episode starts on the injected channel at or after labeled onset and at or before event end. An episode already active at onset counts only if it starts exactly at onset.",
+        "numerator": 200,
+        "denominator": 200,
+        "delay_distribution_s": {
+          "16": 2,
+          "17": 3,
+          "18": 11,
+          "19": 84,
+          "20": 100
+        },
+        "timing_example": {
+          "selection_rule": "smallest run_id in the scored partition whose same-channel delay is shorter than the configured hold",
+          "run_id": "fresh_005_freeze_temperature",
+          "channel": "temperature",
+          "sampling_interval_s": 1.0,
+          "first_constant_time_s": 192.0,
+          "labeled_onset_time_s": 193.0,
+          "alert_time_s": 212.0,
+          "delay_s": 19.0,
+          "elapsed_from_first_constant_s": 20.0,
+          "alert_is_on": true
+        }
+      }
     },
     "combined": {
       "detector": "combined",
@@ -334,7 +416,31 @@
       "freeze_detected": 200,
       "freeze_missed": 0,
       "freeze_total": 200,
-      "median_freeze_detection_delay_s": 19.5
+      "median_freeze_detection_delay_s": 19.5,
+      "same_channel_persistence": {
+        "definition": "A freeze counts when a new persistence episode starts on the injected channel at or after labeled onset and at or before event end. An episode already active at onset counts only if it starts exactly at onset.",
+        "numerator": 200,
+        "denominator": 200,
+        "delay_distribution_s": {
+          "16": 2,
+          "17": 3,
+          "18": 11,
+          "19": 84,
+          "20": 100
+        },
+        "timing_example": {
+          "selection_rule": "smallest run_id in the scored partition whose same-channel delay is shorter than the configured hold",
+          "run_id": "fresh_005_freeze_temperature",
+          "channel": "temperature",
+          "sampling_interval_s": 1.0,
+          "first_constant_time_s": 192.0,
+          "labeled_onset_time_s": 193.0,
+          "alert_time_s": 212.0,
+          "delay_s": 19.0,
+          "elapsed_from_first_constant_s": 20.0,
+          "alert_is_on": true
+        }
+      }
     }
   },
   "combined_versus_mad": {

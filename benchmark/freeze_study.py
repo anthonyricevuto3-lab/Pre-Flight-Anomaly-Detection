@@ -34,6 +34,7 @@ from benchmark.freeze_detector import (
     FreezeDetector,
     FreezeSettings,
     count_true_runs,
+    earliest_new_same_channel_alert,
     or_alert_scores,
 )
 from benchmark.freeze_plot import write_freeze_replay
@@ -519,11 +520,18 @@ def _publish_trio(
         )
         for run in runs
     }
-    return {
+    published = {
         "mad": _publish("mad", mad_scores, mad_threshold, clean, fault),
         "freeze": _publish("freeze", freeze_scores, 0.0, clean, fault),
         "combined": _publish("combined", combined_scores, 0.0, clean, fault),
     }
+    published["freeze"]["same_channel_persistence"] = _same_channel_report(
+        fault, FreezeDetector(freeze_settings)
+    )
+    published["combined"]["same_channel_persistence"] = _same_channel_report(
+        fault, FreezeDetector(combined_settings)
+    )
+    return published
 
 
 def _component_scores(
@@ -586,6 +594,97 @@ def _publish(
         "median_freeze_detection_delay_s": _median(freeze_delays),
         "matches": matches,
     }
+
+
+def _same_channel_report(
+    fault_runs: Sequence[SensorRun],
+    detector: FreezeDetector,
+) -> Dict[str, object]:
+    """Count new persistence alerts on the injected channel.
+
+    This is separate from event-level overlap. An alert that started on
+    another channel, or that was already active before labeled onset, does
+    not add to the numerator.
+    """
+    delays: List[float] = []
+    total = 0
+    example: Optional[Dict[str, object]] = None
+    for run in fault_runs:
+        if run.fault is None or run.fault.fault_type != "sensor_freeze":
+            continue
+        total += 1
+        delay = _same_channel_delay(run, detector)
+        if delay is None:
+            continue
+        delays.append(delay)
+        if delay < detector.settings.min_duration_s and _example_is_earlier(example, run.run_id):
+            example = _timing_example(run, detector, delay)
+    return {
+        "definition": (
+            "A freeze counts when a new persistence episode starts on the "
+            "injected channel at or after labeled onset and at or before "
+            "event end. An episode already active at onset counts only if "
+            "it starts exactly at onset."
+        ),
+        "numerator": len(delays),
+        "denominator": total,
+        "delay_distribution_s": _delay_distribution(delays),
+        "timing_example": example,
+    }
+
+
+def _same_channel_delay(run: SensorRun, detector: FreezeDetector) -> Optional[float]:
+    assert run.fault is not None
+    episodes = detector.channel_episodes(run)
+    return earliest_new_same_channel_alert(
+        episodes,
+        run.fault.channel,
+        run.fault.start_idx,
+        run.fault.end_idx,
+        run.sampling_interval_s,
+    )
+
+
+def _example_is_earlier(example: Optional[Dict[str, object]], run_id: str) -> bool:
+    if example is None:
+        return True
+    current = example.get("run_id")
+    return not isinstance(current, str) or run_id < current
+
+
+def _timing_example(run: SensorRun, detector: FreezeDetector, delay_s: float) -> Dict[str, object]:
+    """Document one case where the anchor starts before the labeled onset."""
+    assert run.fault is not None
+    flags, anchors = detector.channel_trace(run, run.fault.channel)
+    alert_idx = run.fault.start_idx + int(round(delay_s / run.sampling_interval_s))
+    anchor_idx = alert_idx
+    while anchor_idx > 0 and anchors[anchor_idx - 1] == anchors[alert_idx]:
+        anchor_idx -= 1
+    return {
+        "selection_rule": (
+            "smallest run_id in the scored partition whose same-channel delay "
+            "is shorter than the configured hold"
+        ),
+        "run_id": run.run_id,
+        "channel": run.fault.channel,
+        "sampling_interval_s": run.sampling_interval_s,
+        "first_constant_time_s": run.timestamps_s[anchor_idx],
+        "labeled_onset_time_s": run.timestamps_s[run.fault.start_idx],
+        "alert_time_s": run.timestamps_s[alert_idx],
+        "delay_s": delay_s,
+        "elapsed_from_first_constant_s": (
+            run.timestamps_s[alert_idx] - run.timestamps_s[anchor_idx]
+        ),
+        "alert_is_on": bool(flags[alert_idx]),
+    }
+
+
+def _delay_distribution(delays: Sequence[float]) -> Dict[str, int]:
+    distribution: Dict[str, int] = {}
+    for delay in sorted(delays):
+        key = str(int(delay)) if float(delay).is_integer() else f"{delay:g}"
+        distribution[key] = distribution.get(key, 0) + 1
+    return distribution
 
 
 def _counts(matches: Dict[str, MatchResult]) -> Dict[str, Dict[str, int]]:
@@ -828,6 +927,11 @@ def _markdown_table(
         row = test_metrics[name]
         assert isinstance(row, dict)
         lines.append(_markdown_row(row))
+    lines.append("")
+    for name in ("freeze", "combined"):
+        row = test_metrics[name]
+        assert isinstance(row, dict)
+        lines.append(_same_channel_line(row))
     delay = contrast["median_delay_s_of_additional_freezes"]
     delay_text = "n/a" if delay is None else f"{float(delay):.1f} s"
     extra = contrast["additional_false_alert_episodes"]
@@ -857,6 +961,20 @@ def _markdown_row(row: Dict[str, object]) -> str:
         f"{float(row['clean_operating_hours']):.4f} | {fa_text} | "
         f"{row['steady_false_alert_episodes']} | {float(row['healthy_steady_hours']):.4f} | "
         f"{delay_text} | {row['freeze_missed']} |"
+    )
+
+
+def _same_channel_line(row: Dict[str, object]) -> str:
+    report = row.get("same_channel_persistence")
+    if not isinstance(report, dict):
+        return ""
+    overlap = row.get("freeze_detected")
+    total = row.get("freeze_total")
+    distribution = report.get("delay_distribution_s")
+    return (
+        f"- `{row['detector']}` event overlap {overlap}/{total}; "
+        f"new same-channel persistence {report['numerator']}/{report['denominator']}; "
+        f"same-channel delays (s): {distribution}"
     )
 
 

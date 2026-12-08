@@ -8,6 +8,7 @@ from benchmark.freeze_detector import (
     FreezeDetector,
     FreezeSettings,
     count_true_runs,
+    earliest_new_same_channel_alert,
     or_alert_scores,
     scan_channel,
 )
@@ -201,3 +202,65 @@ def test_development_evidence_matches_saved_seed_42_artifact():
     assert evidence["iforest_temporal_missed_events"] == 36
     assert evidence["iforest_temporal_total_events"] == 36
     assert float(evidence["mad_sensor_freeze_recall"]) < 1.0
+
+
+def _labeled_freeze(run: SensorRun, channel: str, start: int, end: int) -> SensorRun:
+    run.fault = FaultEvent("sensor_freeze", channel, start, end, 1.0, channel)
+    run.is_clean = False
+    return run
+
+
+def _delay(run: SensorRun, channel: str) -> float | None:
+    assert run.fault is not None
+    detector = FreezeDetector(_settings(min_duration_s=20.0))
+    return earliest_new_same_channel_alert(
+        detector.channel_episodes(run),
+        channel,
+        run.fault.start_idx,
+        run.fault.end_idx,
+        run.sampling_interval_s,
+    )
+
+
+def test_twenty_second_hold_requires_twenty_elapsed_seconds():
+    count = 21
+    times = [float(index) for index in range(count)]
+    channels = {name: _constant(8.0, count) for name in ("rpm", "temperature", "pressure", "voltage")}
+    run = _labeled_freeze(_series_run(channels, times), "rpm", 0, count - 1)
+    assert _delay(run, "rpm") == 20.0
+
+
+def test_wrong_channel_alert_does_not_count_for_the_injected_channel():
+    count = 40
+    times = [float(index) for index in range(count)]
+    channels = {
+        "rpm": [1500.0 + index for index in range(count)],
+        "temperature": [70.0 + (index % 3) for index in range(count)],
+        "pressure": [3000.0 + index for index in range(count)],
+        "voltage": _constant(28.0, count),
+    }
+    run = _labeled_freeze(_series_run(channels, times), "rpm", 10, 35)
+    assert _delay(run, "rpm") is None
+    assert _delay(run, "voltage") == 10.0
+
+
+def test_alert_already_active_before_onset_gets_no_new_credit():
+    count = 40
+    times = [float(index) for index in range(count)]
+    channels = {name: _constant(1510.0, count) for name in ("rpm", "temperature", "pressure", "voltage")}
+    run = _labeled_freeze(_series_run(channels, times), "rpm", 25, 39)
+    assert _delay(run, "rpm") is None
+
+
+def test_healthy_constant_that_continues_into_a_freeze_keeps_the_early_anchor():
+    count = 51
+    times = [float(index) for index in range(count)]
+    rpm = [1400.0 + index for index in range(10)] + _constant(1510.0, count - 10)
+    channels = {
+        "rpm": rpm,
+        "temperature": [70.0 + (index % 2) for index in range(count)],
+        "pressure": [3000.0 + (index % 2) for index in range(count)],
+        "voltage": [28.0 + (index % 2) * 0.2 for index in range(count)],
+    }
+    run = _labeled_freeze(_series_run(channels, times), "rpm", 11, 45)
+    assert _delay(run, "rpm") == 19.0
