@@ -212,6 +212,33 @@ def or_alert_scores(
     return combined
 
 
+def earliest_new_same_channel_alert(
+    episodes: Sequence[FreezeEpisode],
+    channel: str,
+    onset_idx: int,
+    end_idx: int,
+    sampling_interval_s: float,
+) -> Optional[float]:
+    """Return the delay of the earliest new persistence alert on ``channel``.
+
+    The episode must start at or after ``onset_idx`` and at or before
+    ``end_idx``. An episode that is already active at onset does not qualify
+    unless its start index is exactly ``onset_idx``. Delay is
+    ``(start_idx - onset_idx) * sampling_interval_s``.
+    """
+    assert sampling_interval_s > 0.0, "sampling interval must be positive"
+    assert onset_idx <= end_idx, "onset must not follow the event end"
+    started = [
+        episode
+        for episode in episodes
+        if episode.channel == channel and onset_idx <= episode.start_idx <= end_idx
+    ]
+    if not started:
+        return None
+    earliest = min(started, key=lambda episode: (episode.start_idx, episode.end_idx))
+    return (earliest.start_idx - onset_idx) * sampling_interval_s
+
+
 def count_true_runs(flags: Sequence[bool]) -> int:
     """Count contiguous True runs. Matches episode merging at threshold 0."""
     count = 0

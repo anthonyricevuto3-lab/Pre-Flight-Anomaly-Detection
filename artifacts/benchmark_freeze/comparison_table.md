@@ -11,4 +11,7 @@
 | `freeze` | 1/100 | 2/100 | 200/200 | 4 | 10.0000 | 0.400 | 3 | 8.0067 | 19.5 | 0 |
 | `combined` | 42/100 | 26/100 | 200/200 | 4 | 10.0000 | 0.400 | 3 | 8.0067 | 19.5 | 0 |
 
+- `freeze` event overlap 200/200; new same-channel persistence 200/200; same-channel delays (s): {'16': 2, '17': 3, '18': 11, '19': 84, '20': 100}
+- `combined` event overlap 200/200; new same-channel persistence 200/200; same-channel delays (s): {'16': 2, '17': 3, '18': 11, '19': 84, '20': 100}
+
 Combined minus MAD: 200 additional freezes (median delay 19.5 s), {'spike': 1, 'bias_drift': 2, 'sensor_freeze': 200}, false-alert episodes +4.
