@@ -1,13 +1,8 @@
 # Pre-Flight Anomaly Detection
 
-Aircraft sensor anomaly detection with a dependency-free median/MAD Azure
-API and a **simulation-based** offline benchmark that compares three
-detectors under a fixed false-alert budget.
+The Azure API flags unusual aircraft sensor readings using the median and median absolute deviation (MAD). A separate offline benchmark tests how quickly detectors catch injected faults and how often they alert during clean operation.
 
-> Benchmark metrics are **not** operational aircraft performance. They come
-> from seeded synthetic runs designed for method comparison and interview
-> defense of evaluation hygiene (run-level splits, validation thresholds,
-> held-out test).
+On fresh synthetic test runs, adding a persistence rule caught **200 of 200 sensor freezes** that MAD alone missed. Median detection delay was **19.5 seconds**, with **4 additional false-alert episodes in 10 clean hours**. [See the freeze benchmark and its evaluation protocol](#persistence-rule-for-in-range-freezes-fresh-runs).
 
 ## Problem
 
